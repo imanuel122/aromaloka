@@ -14,16 +14,19 @@ class ProductSeeder extends Seeder
      */
     public function run(): void
     {
-        $aromas = [
+        $catalog = [
+            ['Aurora Petal', 'floral'],
             ['Melati Senja', 'floral'],
             ['Kayu Cendana', 'woody'],
-            ['Embun Pagi', 'fresh'],
-            ['Vanila Nusantara', 'gourmand'],
-            ['Teh Hijau', 'fresh'],
+            ['Rimba Pagi', 'woody'],
+            ['Jeruk Kasturi', 'citrus'],
+            ['Lemon Sereh', 'citrus'],
+            ['Amber Senja', 'musk_amber'],
+            ['Musk Pasir', 'musk_amber'],
         ];
-        $sizes = [30 => [49000, 90], 50 => [79000, 140], 100 => [129000, 260]]; // [harga, berat gram]
+        $sizes = [30 => [59000, 90], 50 => [89000, 140], 100 => [149000, 260]]; // [harga, berat gram]
 
-        foreach ($aromas as $i => [$name, $family]) {
+        foreach ($catalog as $i => [$name, $family]) {
             $product = Product::create([
                 'name' => $name,
                 'slug' => Str::slug($name),
