@@ -154,6 +154,7 @@
     </main>
 
     @include('partials.footer')
+    @include('partials.flash')
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
