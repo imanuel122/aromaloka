@@ -8,7 +8,7 @@
     ];
 @endphp
 
-<header class="sticky top-0 z-40 border-b border-gray-100 bg-white/95 backdrop-blur" x-data="{ menu: false, search: false }">
+<header class="sticky top-0 z-40 border-b border-gray-100 bg-white/95 backdrop-blur-sm" x-data="{ menu: false, search: false }">
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <a href="{{ route('home') }}" class="text-xl font-bold">
             <span class="text-brand-dark">Aroma</span><span class="text-accent">Loka</span>
@@ -61,7 +61,7 @@
         class="border-t border-gray-100 bg-white">
         <div class="mx-auto max-w-6xl px-4 py-3">
             <input type="text" name="q" placeholder="Cari aroma…"
-                class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm focus:border-brand-dark focus:outline-none focus:ring-1 focus:ring-brand-dark">
+                class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm focus:border-brand-dark focus:outline-hidden focus:ring-1 focus:ring-brand-dark">
         </div>
     </form>
 

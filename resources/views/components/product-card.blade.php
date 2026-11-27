@@ -2,7 +2,7 @@
 
 <a href="{{ url('/produk/' . $product->slug) }}"
     class="group block overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:shadow-md">
-    <div class="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-brand/25 to-brand/5">
+    <div class="flex aspect-4/3 items-center justify-center bg-linear-to-br from-brand/25 to-brand/5">
         @if ($product->image)
             <img src="{{ asset('images/' . $product->image) }}" alt="{{ $product->name }}"
                 class="h-full w-full object-cover transition group-hover:scale-105">

@@ -4,7 +4,7 @@
 
 @section('content')
     {{-- Hero --}}
-    <section class="bg-gradient-to-r from-brand-dark to-brand">
+    <section class="bg-linear-to-r from-brand-dark to-brand">
         <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-2 md:py-20">
             <div class="text-white">
                 <h1 class="text-3xl font-bold leading-tight md:text-4xl">
@@ -17,8 +17,8 @@
                 <x-button :href="url('/produk')" class="mt-8">Belanja Sekarang</x-button>
             </div>
 
-            {{-- Ganti dengan foto dari Figma: <img src="{{ asset('images/hero.jpg') }}" ...> --}}
-            <div class="flex aspect-[16/10] items-center justify-center rounded-2xl bg-white/15">
+            {{-- Placeholder foto hero. Ganti dengan tag img yang memakai file public/images/hero.jpg --}}
+            <div class="flex aspect-16/10 items-center justify-center rounded-2xl bg-white/15">
                 <svg class="h-20 w-20 text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                     stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 3h6v3H9zM8 6h8l1 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9z" />
