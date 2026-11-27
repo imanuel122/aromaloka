@@ -14,6 +14,15 @@
 @endpush
 
 @section('content')
+    @php
+        $notes = [
+            ['Top Note', $product->top_notes],
+            ['Middle Note', $product->middle_notes],
+            ['Base Note', $product->base_notes],
+        ];
+        $hasNotes = collect($notes)->contains(fn($n) => filled($n[1]));
+    @endphp
+
     <div class="container-page pb-10 pt-6 sm:pt-8 lg:pb-16" x-data="{
         variants: @js($variantData),
         selectedId: {{ $default->id }},
@@ -39,33 +48,37 @@
 
         <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
             {{-- Gambar --}}
-            <div
-                class="animate-fade-up flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br from-brand/25 to-brand/5">
-                @if ($product->image)
-                    <img src="{{ asset('images/' . $product->image) }}" alt="{{ $product->name }}"
-                        class="h-full w-full object-cover">
-                @else
-                    <svg class="animate-float h-28 w-28 text-brand-dark/40 sm:h-36 sm:w-36" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="1" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="M9 3h6v3H9zM8 6h8l1 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9z" />
-                    </svg>
-                @endif
+            <div class="animate-fade-up">
+                <div
+                    class="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-linear-to-br from-brand/25 to-brand/5">
+                    @if ($product->image)
+                        <img src="{{ asset('images/' . $product->image) }}" alt="{{ $product->name }}"
+                            class="h-full w-full object-cover">
+                    @else
+                        <svg class="animate-float h-28 w-28 text-brand-dark/40 sm:h-36 sm:w-36" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1" stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <path d="M9 3h6v3H9zM8 6h8l1 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9z" />
+                        </svg>
+                    @endif
+                </div>
+                <p class="mt-3 text-xs text-muted">Botol kaca premium dengan segel keamanan &amp; kemasan dus siap kirim.
+                </p>
             </div>
 
             {{-- Informasi --}}
             <div class="animate-fade-up" style="animation-delay: 120ms">
                 <a href="{{ route('products.index', ['aroma' => $product->aroma_family]) }}"
-                    class="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand-dark transition hover:bg-brand/20">
-                    {{ $product->aroma_label }}
+                    class="inline-flex rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold text-earth transition hover:bg-accent/30">
+                    {{ $product->aroma_label }} · Wewangian lokal
                 </a>
 
-                <h1 class="mt-3 text-2xl font-bold sm:text-3xl lg:text-4xl">{{ $product->name }}</h1>
+                <h1 class="mt-3 text-2xl font-bold text-brand-dark sm:text-3xl lg:text-4xl">{{ $product->name }}</h1>
 
-                <p class="mt-3 text-2xl font-bold text-brand-dark" x-text="rupiah(selected.price)"></p>
+                <p class="mt-3 text-2xl font-bold text-accent-dark" x-text="rupiah(selected.price)"></p>
 
                 @if ($product->description)
-                    <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">{{ $product->description }}</p>
+                    <p class="mt-4 text-base leading-relaxed text-muted">{{ $product->description }}</p>
                 @endif
 
                 <div class="mt-6">
@@ -73,9 +86,9 @@
                     <div class="mt-2 flex flex-wrap gap-2">
                         @foreach ($variants as $variant)
                             <button type="button" @click="pick({{ $variant->id }})" @disabled($variant->stock < 1)
-                                :class="selectedId === {{ $variant->id }} ? 'border-brand-dark bg-brand-dark text-white' :
-                                    'border-gray-300 hover:border-brand-dark'"
-                                class="rounded-lg border px-4 py-2.5 text-sm font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through">
+                                :class="selectedId === {{ $variant->id }} ? 'border-accent bg-accent/15 font-semibold' :
+                                    'border-gray-300 hover:border-accent'"
+                                class="rounded-full border px-5 py-2 text-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through">
                                 {{ $variant->label }}
                             </button>
                         @endforeach
@@ -89,21 +102,24 @@
 
                 {{-- Bar aksi: menempel di bawah layar pada HP dan tablet --}}
                 <form method="POST" action="{{ route('cart.store') }}"
-                    class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-gray-100 bg-white/95 p-3 backdrop-blur-sm lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                    class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-gray-100 bg-white/95 p-3 backdrop-blur-sm lg:static lg:mt-6 lg:flex-col lg:items-stretch lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                     @csrf
                     <input type="hidden" name="variant_id" :value="selectedId">
                     <input type="hidden" name="quantity" :value="qty">
 
-                    <div class="flex items-center rounded-lg border border-gray-300 bg-white">
-                        <button type="button" @click="dec()" :disabled="qty <= 1" aria-label="Kurangi jumlah"
-                            class="flex h-11 w-11 items-center justify-center text-lg transition hover:text-brand-dark active:scale-90 disabled:opacity-30">−</button>
-                        <span class="w-8 text-center text-sm font-semibold" x-text="qty"></span>
-                        <button type="button" @click="inc()" :disabled="qty >= max" aria-label="Tambah jumlah"
-                            class="flex h-11 w-11 items-center justify-center text-lg transition hover:text-brand-dark active:scale-90 disabled:opacity-30">+</button>
+                    <div class="flex items-center gap-3">
+                        <span class="hidden text-sm font-semibold lg:inline">Jumlah</span>
+                        <div class="flex items-center rounded-full border border-gray-300 bg-white">
+                            <button type="button" @click="dec()" :disabled="qty <= 1" aria-label="Kurangi jumlah"
+                                class="flex h-10 w-10 items-center justify-center text-lg transition hover:text-brand-dark active:scale-90 disabled:opacity-30">−</button>
+                            <span class="w-8 text-center text-sm font-semibold" x-text="qty"></span>
+                            <button type="button" @click="inc()" :disabled="qty >= max" aria-label="Tambah jumlah"
+                                class="flex h-10 w-10 items-center justify-center text-lg transition hover:text-brand-dark active:scale-90 disabled:opacity-30">+</button>
+                        </div>
                     </div>
 
                     <button type="submit" :disabled="selected.stock === 0"
-                        class="flex-1 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-ink transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:hover:translate-y-0 disabled:hover:shadow-none lg:flex-none lg:px-10">
+                        class="flex-1 rounded-lg bg-brand-dark px-5 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:hover:translate-y-0 disabled:hover:shadow-none lg:flex-none">
                         <span x-text="selected.stock === 0 ? 'Stok Habis' : 'Tambah ke Keranjang'"></span>
                     </button>
                 </form>
@@ -126,6 +142,28 @@
                 </ul>
             </div>
         </div>
+
+        {{-- Deskripsi Aroma --}}
+        @if ($hasNotes)
+            <section class="mt-12 lg:mt-16">
+                <h2 class="reveal text-lg font-bold sm:text-xl">Deskripsi Aroma</h2>
+                <p class="reveal mt-1 text-sm text-muted">Top note tercium pertama, middle note menjadi inti aroma, dan base
+                    note bertahan paling lama.</p>
+
+                <div class="mt-4 grid gap-3 sm:grid-cols-3 sm:gap-4">
+                    @foreach ($notes as [$label, $value])
+                        @if (filled($value))
+                            <div class="reveal rounded-xl bg-sand p-4 sm:p-5"
+                                style="transition-delay: {{ $loop->index * 90 }}ms">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-accent-dark">
+                                    {{ $label }}</p>
+                                <p class="mt-2 text-sm text-ink">{{ $value }}</p>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         {{-- Produk serupa --}}
         @if ($related->isNotEmpty())

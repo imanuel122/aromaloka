@@ -6,91 +6,129 @@
     @php
         $aromaNow = request('aroma');
         $sizeNow = (string) request('ukuran');
-        $sortNow = request('urut', 'terbaru');
-        $hasFilter = filled(request('q')) || filled($aromaNow) || filled($sizeNow);
-        $chip =
-            'block cursor-pointer rounded-full border border-gray-300 px-3.5 py-1.5 text-sm transition hover:border-brand-dark peer-checked:border-brand-dark peer-checked:bg-brand-dark peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-dark peer-focus-visible:ring-offset-2';
+        $sortNow = request('urut', 'terlaris');
+        $searchNow = trim((string) request('q'));
+        $priceActive = $priceNow < $priceCeil;
+        $hasFilter = filled($searchNow) || filled($aromaNow) || filled($sizeNow) || $priceActive;
+
+        // [warna titik, warna cincin, warna teks saat dipilih]
+        $aromaStyle = [
+            'floral' => ['bg-pink-400', 'ring-pink-400', 'peer-checked:text-pink-600'],
+            'woody' => ['bg-orange-500', 'ring-orange-500', 'peer-checked:text-orange-700'],
+            'citrus' => ['bg-yellow-400', 'ring-yellow-400', 'peer-checked:text-yellow-700'],
+            'musk_amber' => ['bg-purple-500', 'ring-purple-500', 'peer-checked:text-purple-700'],
+        ];
+
+        $pill =
+            'block cursor-pointer rounded-full border border-gray-300 px-4 py-1.5 text-sm transition hover:border-accent peer-checked:border-accent peer-checked:bg-accent/15 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2';
+        $heading = 'text-xs font-bold uppercase tracking-wider text-ink';
     @endphp
 
     <div class="container-page py-8 sm:py-10 lg:py-12" x-data="{ filterOpen: false }">
-        <div class="reveal flex flex-wrap items-end justify-between gap-3">
+        <div class="reveal flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div>
-                <h1 class="text-2xl font-bold sm:text-3xl">Katalog Produk</h1>
-                <p class="mt-1 text-sm text-muted">{{ $products->total() }} produk ditemukan</p>
+                <h1 class="text-xl font-bold sm:text-2xl">Hasil Pencarian</h1>
+                <p class="mt-1 text-sm text-muted">
+                    {{ $products->total() }} produk
+                    @if (filled($searchNow))
+                        untuk “{{ $searchNow }}” ·
+                        <a href="{{ route('products.index', request()->except(['q', 'page'])) }}"
+                            class="font-medium text-brand-dark hover:underline">Hapus pencarian</a>
+                    @endif
+                </p>
             </div>
 
-            <button type="button" @click="filterOpen = !filterOpen" :aria-expanded="filterOpen"
-                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold transition hover:border-brand-dark active:scale-95 lg:hidden">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"
-                    stroke-linecap="round">
-                    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-                    <circle cx="15" cy="7" r="2" />
-                    <circle cx="9" cy="17" r="2" />
-                </svg>
-                Filter &amp; Urutkan
-            </button>
+            <div class="flex items-center gap-3">
+                <button type="button" @click="filterOpen = !filterOpen" :aria-expanded="filterOpen"
+                    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold transition hover:border-brand-dark active:scale-95 lg:hidden">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round">
+                        <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+                        <circle cx="15" cy="7" r="2" />
+                        <circle cx="9" cy="17" r="2" />
+                    </svg>
+                    Filter
+                </button>
+
+                <label class="flex items-center gap-2 text-sm text-muted">
+                    <span class="hidden sm:inline">Urutan:</span>
+                    <select form="filter-form" name="urut" @change="$el.form.requestSubmit()" aria-label="Urutkan produk"
+                        class="rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-8 text-sm font-medium text-ink focus:border-brand-dark focus:outline-hidden focus:ring-1 focus:ring-brand-dark">
+                        @foreach ($sorts as $key => $label)
+                            <option value="{{ $key }}" @selected($sortNow === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            </div>
         </div>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr] lg:gap-10">
+        <div class="mt-6 grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
             {{-- Filter --}}
             <aside :class="filterOpen ? '' : 'hidden'" class="lg:block">
-                <form method="GET" action="{{ route('products.index') }}"
+                <form id="filter-form" method="GET" action="{{ route('products.index') }}"
                     @change="if (window.matchMedia('(min-width: 1024px)').matches) $el.requestSubmit()"
-                    class="space-y-6 rounded-xl border border-gray-200 bg-white p-4 lg:sticky lg:top-24">
-
-                    <div>
-                        <label for="q" class="text-sm font-semibold">Cari</label>
-                        <input id="q" type="search" name="q" value="{{ request('q') }}"
-                            placeholder="Nama aroma…"
-                            class="mt-2 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:border-brand-dark focus:outline-hidden focus:ring-1 focus:ring-brand-dark">
-                    </div>
+                    class="space-y-7 rounded-xl border border-gray-200 bg-white p-4 lg:sticky lg:top-24 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
+                    <input type="hidden" name="q" value="{{ $searchNow }}">
 
                     <fieldset>
-                        <legend class="text-sm font-semibold">Kategori aroma</legend>
-                        <div class="mt-2 flex flex-wrap gap-2">
-                            <label>
+                        <legend class="{{ $heading }}">Jenis aroma</legend>
+                        <div class="mt-2">
+                            <label
+                                class="flex cursor-pointer items-center gap-2.5 py-1.5 text-sm text-muted transition-colors hover:text-ink">
                                 <input type="radio" name="aroma" value="" class="peer sr-only"
                                     @checked(blank($aromaNow))>
-                                <span class="{{ $chip }}">Semua</span>
+                                <span
+                                    class="h-2.5 w-2.5 shrink-0 rounded-full bg-gray-300 ring-offset-2 transition peer-checked:ring-2 peer-checked:ring-gray-400"></span>
+                                <span
+                                    class="peer-checked:font-semibold peer-checked:text-ink peer-focus-visible:underline">Semua
+                                    aroma</span>
                             </label>
                             @foreach ($aromas as $key => $label)
-                                <label>
+                                @php [$dot, $ring, $text] = $aromaStyle[$key] ?? ['bg-gray-400', 'ring-gray-400', 'peer-checked:text-ink']; @endphp
+                                <label
+                                    class="flex cursor-pointer items-center gap-2.5 py-1.5 text-sm text-muted transition-colors hover:text-ink">
                                     <input type="radio" name="aroma" value="{{ $key }}" class="peer sr-only"
                                         @checked($aromaNow === $key)>
-                                    <span class="{{ $chip }}">{{ $label }}</span>
+                                    <span
+                                        class="h-2.5 w-2.5 shrink-0 rounded-full {{ $dot }} ring-offset-2 transition peer-checked:ring-2 peer-checked:{{ $ring }}"></span>
+                                    <span
+                                        class="peer-checked:font-semibold {{ $text }} peer-focus-visible:underline">{{ $label }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </fieldset>
 
                     <fieldset>
-                        <legend class="text-sm font-semibold">Ukuran</legend>
-                        <div class="mt-2 flex flex-wrap gap-2">
+                        <legend class="{{ $heading }}">Ukuran botol</legend>
+                        <div class="mt-3 flex flex-wrap gap-2">
                             <label>
                                 <input type="radio" name="ukuran" value="" class="peer sr-only"
                                     @checked(blank($sizeNow))>
-                                <span class="{{ $chip }}">Semua</span>
+                                <span class="{{ $pill }}">Semua</span>
                             </label>
                             @foreach ($sizes as $size)
                                 <label>
                                     <input type="radio" name="ukuran" value="{{ $size }}" class="peer sr-only"
                                         @checked($sizeNow === (string) $size)>
-                                    <span class="{{ $chip }}">{{ $size }} ml</span>
+                                    <span class="{{ $pill }}">{{ $size }} ml</span>
                                 </label>
                             @endforeach
                         </div>
                     </fieldset>
 
-                    <div>
-                        <label for="urut" class="text-sm font-semibold">Urutkan</label>
-                        <select id="urut" name="urut"
-                            class="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-brand-dark focus:outline-hidden focus:ring-1 focus:ring-brand-dark">
-                            @foreach ($sorts as $key => $label)
-                                <option value="{{ $key }}" @selected($sortNow === $key)>{{ $label }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <fieldset x-data="{ price: {{ $priceNow }}, rupiah(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(n) } }">
+                        <legend class="{{ $heading }}">Rentang harga</legend>
+                        <p class="mt-3 text-sm">
+                            Maksimal <span class="font-semibold text-accent-dark" x-text="rupiah(price)"></span>
+                        </p>
+                        <input type="range" name="harga_maks" min="{{ $priceFloor }}" max="{{ $priceCeil }}"
+                            step="5000" x-model.number="price" aria-label="Harga maksimal"
+                            class="mt-2 h-2 w-full cursor-pointer accent-accent">
+                        <div class="mt-1 flex justify-between text-xs text-muted">
+                            <span>Rp {{ number_format($priceFloor / 1000, 0, ',', '.') }}rb</span>
+                            <span>Rp {{ number_format($priceCeil / 1000, 0, ',', '.') }}rb</span>
+                        </div>
+                    </fieldset>
 
                     <div class="flex items-center gap-3">
                         <button type="submit"
@@ -108,10 +146,10 @@
             {{-- Daftar produk --}}
             <div>
                 @if ($products->count())
-                    <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:gap-6">
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
                         @foreach ($products as $product)
                             <div class="reveal" style="transition-delay: {{ ($loop->index % 3) * 70 }}ms">
-                                <x-product-card :product="$product" />
+                                <x-product-card :product="$product" :size="$sizeNow ?: null" />
                             </div>
                         @endforeach
                     </div>

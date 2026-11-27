@@ -18,6 +18,8 @@
             --color-ink: #22252F;
             --color-muted: #6B7280;
             --color-earth: #6B4408;
+            --color-accent-dark: #A65505;
+            --color-sand: #F4EFE3;
             --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
             --animate-fade-up: fade-up 0.7s ease-out both;

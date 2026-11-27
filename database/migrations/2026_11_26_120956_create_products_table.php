@@ -17,6 +17,9 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->text('description')->nullable();
             $table->string('aroma_family')->nullable();
+            $table->string('top_notes')->nullable();
+            $table->string('middle_notes')->nullable();
+            $table->string('base_notes')->nullable();
             $table->string('image')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
