@@ -18,6 +18,9 @@ class Order extends Model
     /** Batas waktu pembayaran (jam) sejak pesanan dibuat. */
     public const PAYMENT_WINDOW_HOURS = 24;
 
+    /** Pilihan kurir di checkout. */
+    public const COURIERS = ['JNT', 'JNE', 'SiCepat'];
+
     private const LABELS = [
         self::STATUS_PENDING => 'Menunggu Pembayaran',
         self::STATUS_PAID => 'Sudah Dibayar',
@@ -69,5 +72,16 @@ class Order extends Model
     public function getStatusBadgeAttribute(): string
     {
         return self::BADGES[$this->status] ?? 'bg-gray-200 text-gray-700';
+    }
+
+    /** True jika pembayaran sudah diterima (dibayar, diproses, dikirim, atau selesai). */
+    public function getIsPaidAttribute(): bool
+    {
+        return in_array($this->status, [
+            self::STATUS_PAID,
+            self::STATUS_PROCESSING,
+            self::STATUS_SHIPPED,
+            self::STATUS_COMPLETED,
+        ], true);
     }
 }

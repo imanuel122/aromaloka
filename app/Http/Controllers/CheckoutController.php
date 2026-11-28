@@ -115,6 +115,7 @@ class CheckoutController extends Controller
                     'province' => $data['province'],
                     'city' => $data['city'],
                     'postal_code' => $data['postal_code'],
+                    'courier' => $data['courier'],
                     'shipping_cost' => $shipping,
                     'total_weight_gram' => $weight,
                     'subtotal' => $subtotal,

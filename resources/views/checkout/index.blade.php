@@ -8,6 +8,7 @@
             'mt-1.5 w-full rounded-lg border px-3.5 py-2.5 text-sm transition placeholder:text-gray-400 focus:border-brand-dark focus:outline-hidden focus:ring-1 focus:ring-brand-dark';
         $field = fn(string $name) => $input . ' ' . ($errors->has($name) ? 'border-red-400' : 'border-gray-300');
         $label = 'text-sm font-semibold';
+        $tile = 'flex items-center justify-center rounded-lg border px-3 py-3 text-center text-sm font-semibold';
     @endphp
 
     <div class="container-page py-8 sm:py-10 lg:py-12" x-data="checkoutPage({
@@ -48,9 +49,9 @@
 
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="customer_name" class="{{ $label }}">Nama penerima</label>
+                            <label for="customer_name" class="{{ $label }}">Nama Lengkap</label>
                             <input id="customer_name" type="text" name="customer_name" value="{{ old('customer_name') }}"
-                                autocomplete="name" class="{{ $field('customer_name') }}">
+                                placeholder="Nama Lengkap" autocomplete="name" class="{{ $field('customer_name') }}">
                             @error('customer_name')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
@@ -59,7 +60,7 @@
                         <div>
                             <label for="customer_phone" class="{{ $label }}">Nomor HP</label>
                             <input id="customer_phone" type="tel" inputmode="numeric" name="customer_phone"
-                                value="{{ old('customer_phone') }}" placeholder="081234567890" autocomplete="tel"
+                                value="{{ old('customer_phone') }}" placeholder="08xxxxxxxxxx" autocomplete="tel"
                                 class="{{ $field('customer_phone') }}">
                             @error('customer_phone')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -100,16 +101,17 @@
                         </div>
 
                         <div>
-                            <label for="city" class="{{ $label }}">Kota/kabupaten</label>
+                            <label for="city" class="{{ $label }}">Kota/Kabupaten</label>
                             <input id="city" type="text" name="city" value="{{ old('city') }}"
-                                autocomplete="address-level2" class="{{ $field('city') }}">
+                                placeholder="Nama Kota/Kabupaten" autocomplete="address-level2"
+                                class="{{ $field('city') }}">
                             @error('city')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label for="shipping_address" class="{{ $label }}">Alamat lengkap</label>
+                            <label for="shipping_address" class="{{ $label }}">Alamat Lengkap</label>
                             <textarea id="shipping_address" name="shipping_address" rows="3"
                                 placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan" autocomplete="street-address"
                                 class="{{ $field('shipping_address') }}">{{ old('shipping_address') }}</textarea>
@@ -119,9 +121,9 @@
                         </div>
 
                         <div>
-                            <label for="postal_code" class="{{ $label }}">Kode pos</label>
+                            <label for="postal_code" class="{{ $label }}">Kode Pos</label>
                             <input id="postal_code" type="text" inputmode="numeric" maxlength="5" name="postal_code"
-                                value="{{ old('postal_code') }}" autocomplete="postal-code"
+                                value="{{ old('postal_code') }}" placeholder="5 angka" autocomplete="postal-code"
                                 class="{{ $field('postal_code') }}">
                             @error('postal_code')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -130,8 +132,44 @@
                     </div>
                 </fieldset>
 
-                {{-- Catatan --}}
+                {{-- Metode pengiriman --}}
+                <fieldset class="animate-fade-up" style="animation-delay: 150ms">
+                    <legend class="text-lg font-bold">Metode Pengiriman</legend>
+
+                    <div class="mt-4 grid grid-cols-3 gap-3">
+                        @foreach (\App\Models\Order::COURIERS as $courier)
+                            <label>
+                                <input type="radio" name="courier" value="{{ $courier }}" class="peer sr-only"
+                                    @checked(old('courier', \App\Models\Order::COURIERS[0]) === $courier)>
+                                <span
+                                    class="{{ $tile }} cursor-pointer border-gray-300 bg-white transition hover:border-accent peer-checked:border-accent peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2">
+                                    {{ $courier }}
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-xs text-muted">Ongkos kirim dihitung per provinsi dan sama untuk semua kurir.</p>
+                    @error('courier')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </fieldset>
+
+                {{-- Metode pembayaran (informasi) --}}
                 <fieldset class="animate-fade-up" style="animation-delay: 200ms">
+                    <legend class="text-lg font-bold">Metode Pembayaran</legend>
+
+                    <div class="mt-4 grid grid-cols-3 gap-3">
+                        @foreach (['Transfer Bank', 'E-Wallet', 'QRIS'] as $method)
+                            <div class="{{ $tile }} border-gray-200 bg-gray-50 text-gray-600">{{ $method }}
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-xs text-muted">Pilih salah satunya saat konfirmasi pembayaran. Pembayaran diproses
+                        lewat Midtrans.</p>
+                </fieldset>
+
+                {{-- Catatan --}}
+                <fieldset class="animate-fade-up" style="animation-delay: 250ms">
                     <legend class="text-lg font-bold">Catatan <span
                             class="text-sm font-normal text-muted">(opsional)</span></legend>
 
@@ -147,68 +185,42 @@
 
             {{-- Ringkasan --}}
             <aside class="lg:sticky lg:top-24 lg:self-start">
-                <div class="rounded-xl border border-gray-200 bg-white p-5">
-                    <h2 class="text-lg font-bold">Ringkasan Pesanan</h2>
+                <div class="rounded-xl bg-sand p-5">
+                    <h2 class="text-lg font-bold text-brand-dark">Ringkasan Pesanan</h2>
 
-                    <ul class="mt-4 divide-y divide-gray-100">
+                    <ul class="mt-4 space-y-2 text-sm">
                         @foreach ($lines as $line)
-                            @php
-                                $v = $line->variant;
-                                $p = $v->product;
-                            @endphp
-                            <li class="flex items-center gap-3 py-3">
-                                <span
-                                    class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-linear-to-br from-brand/25 to-brand/5">
-                                    @if ($p->image)
-                                        <img src="{{ asset('images/' . $p->image) }}" alt="{{ $p->name }}"
-                                            class="h-full w-full object-cover">
-                                    @else
-                                        <svg class="h-6 w-6 text-brand-dark/40" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
-                                            stroke-linejoin="round">
-                                            <path d="M9 3h6v3H9zM8 6h8l1 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9z" />
-                                        </svg>
-                                    @endif
-                                </span>
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-semibold">{{ $p->name }}</p>
-                                    <p class="text-xs text-muted">{{ $v->label }} × {{ $line->qty }}</p>
-                                </div>
-                                <p class="text-sm font-semibold text-accent-dark">Rp
-                                    {{ number_format($line->subtotal, 0, ',', '.') }}</p>
+                            @php $v = $line->variant; @endphp
+                            <li class="flex justify-between gap-3">
+                                <span class="min-w-0 text-gray-600">{{ $v->product->name }} ({{ $v->size_ml }}ml)
+                                    x{{ $line->qty }}</span>
+                                <span class="shrink-0 text-gray-700">Rp
+                                    {{ number_format($line->subtotal, 0, ',', '.') }}</span>
                             </li>
                         @endforeach
+
+                        <li class="flex justify-between gap-3">
+                            <span class="text-gray-600">Ongkos Kirim</span>
+                            <span class="shrink-0 text-gray-700"
+                                x-text="loading ? 'Menghitung…' : (shipping === null ? 'Pilih provinsi' : rupiah(shipping))"></span>
+                        </li>
                     </ul>
 
-                    <dl class="mt-3 space-y-2 border-t border-gray-100 pt-4 text-sm">
-                        <div class="flex justify-between gap-3">
-                            <dt class="text-muted">Subtotal</dt>
-                            <dd>Rp {{ number_format($subtotal, 0, ',', '.') }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-3">
-                            <dt class="text-muted">Ongkos kirim <span
-                                    class="text-xs">({{ number_format($weight, 0, ',', '.') }} g)</span></dt>
-                            <dd
-                                x-text="loading ? 'Menghitung…' : (shipping === null ? 'Pilih provinsi' : rupiah(shipping))">
-                            </dd>
-                        </div>
-                    </dl>
-
-                    <div class="mt-4 flex items-center justify-between gap-3 border-t border-gray-300 pt-4">
+                    <div class="mt-4 flex items-center justify-between gap-3 border-t border-black/10 pt-4">
                         <span class="text-lg font-bold text-brand-dark">Total</span>
                         <span class="text-lg font-bold text-accent-dark" x-text="rupiah(total)"></span>
                     </div>
-                    <p x-show="shipping === null" x-cloak class="mt-1 text-right text-xs text-muted">belum termasuk ongkir
-                    </p>
+                    <p x-show="shipping === null" x-cloak class="mt-1 text-right text-xs text-gray-600">belum termasuk
+                        ongkir</p>
 
                     <button type="submit" :disabled="submitting"
                         class="mt-5 w-full rounded-lg bg-brand-dark px-5 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none">
-                        <span x-text="submitting ? 'Memproses…' : 'Buat Pesanan'"></span>
+                        <span x-text="submitting ? 'Memproses…' : 'Konfirmasi Pembayaran'"></span>
                     </button>
 
-                    <p class="mt-3 text-center text-xs text-muted">
-                        Stok akan dipesan untuk kamu selama {{ \App\Models\Order::PAYMENT_WINDOW_HOURS }} jam. Pembayaran
-                        dilakukan di langkah berikutnya.
+                    <p class="mt-3 text-center text-xs text-gray-600">
+                        Dengan menekan tombol ini, pesananmu dibuat dan stok dipesan untuk kamu selama
+                        {{ \App\Models\Order::PAYMENT_WINDOW_HOURS }} jam.
                     </p>
                 </div>
             </aside>
