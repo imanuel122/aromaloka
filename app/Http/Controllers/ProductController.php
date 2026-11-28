@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\AromaNotes;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -108,6 +109,7 @@ class ProductController extends Controller
             'variants' => $variants,
             'default' => $default,
             'related' => $related,
+            'noteGroups' => AromaNotes::groups($product),
             'variantData' => $variants->map(fn($v) => [
                 'id' => $v->id,
                 'size' => $v->size_ml,

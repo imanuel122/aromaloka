@@ -3,26 +3,27 @@
 @section('title', $product->name)
 
 @push('head')
-    {{-- Memberi ruang di footer agar tidak tertutup bar tombol di HP/tablet --}}
     <style>
+        /* Memberi ruang di footer agar tidak tertutup bar tombol di HP/tablet */
         @media (max-width: 1023px) {
             footer {
                 padding-bottom: 5rem;
             }
         }
+
+        /* Bar daya tahan terisi pelan saat kartu muncul */
+        .note-bar {
+            width: 0;
+            transition: width 1.1s ease-out 0.5s;
+        }
+
+        .is-visible .note-bar {
+            width: var(--w);
+        }
     </style>
 @endpush
 
 @section('content')
-    @php
-        $notes = [
-            ['Top Note', $product->top_notes],
-            ['Middle Note', $product->middle_notes],
-            ['Base Note', $product->base_notes],
-        ];
-        $hasNotes = collect($notes)->contains(fn($n) => filled($n[1]));
-    @endphp
-
     <div class="container-page pb-10 pt-6 sm:pt-8 lg:pb-16" x-data="{
         variants: @js($variantData),
         selectedId: {{ $default->id }},
@@ -164,22 +165,59 @@
         </div>
 
         {{-- Deskripsi Aroma --}}
-        @if ($hasNotes)
+        @if (count($noteGroups))
             <section class="mt-12 lg:mt-16">
                 <h2 class="reveal text-lg font-bold sm:text-xl">Deskripsi Aroma</h2>
-                <p class="reveal mt-1 text-sm text-muted">Top note tercium pertama, middle note menjadi inti aroma, dan base
-                    note bertahan paling lama.</p>
+                <p class="reveal mt-1 max-w-2xl text-sm text-muted">
+                    Setiap parfum terbuka dalam tiga tahap. Inilah perjalanan aroma {{ $product->name }} dari semprotan
+                    pertama sampai jejak terakhir.
+                </p>
 
-                <div class="mt-4 grid gap-3 sm:grid-cols-3 sm:gap-4">
-                    @foreach ($notes as [$label, $value])
-                        @if (filled($value))
-                            <div class="reveal rounded-xl bg-sand p-4 sm:p-5"
-                                style="transition-delay: {{ $loop->index * 90 }}ms">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-accent-dark">
-                                    {{ $label }}</p>
-                                <p class="mt-2 text-sm text-ink">{{ $value }}</p>
-                            </div>
-                        @endif
+                <div class="mt-5 grid gap-3 lg:grid-cols-3 lg:gap-4">
+                    @foreach ($noteGroups as $group)
+                        <div class="reveal h-full" style="transition-delay: {{ $loop->index * 100 }}ms">
+                            <article
+                                class="flex h-full flex-col rounded-2xl bg-sand p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                                <header class="flex items-center gap-3">
+                                    <span
+                                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-dark text-xs font-bold text-white">{{ $loop->iteration }}</span>
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-accent-dark">
+                                            {{ $group['label'] }}</p>
+                                        <h3 class="text-base font-bold text-ink">{{ $group['title'] }}</h3>
+                                    </div>
+                                </header>
+
+                                <p class="mt-3 text-sm leading-relaxed text-gray-600">{{ $group['desc'] }}</p>
+
+                                <div class="mt-4 border-t border-black/10 pt-4">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-ink">Di aroma ini</p>
+                                    <ul class="mt-3 space-y-3">
+                                        @foreach ($group['items'] as $item)
+                                            <li>
+                                                <p class="text-sm font-semibold text-ink">{{ $item['name'] }}</p>
+                                                @if ($item['desc'])
+                                                    <p class="text-sm leading-relaxed text-gray-600">{{ $item['desc'] }}
+                                                    </p>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+
+                                <div class="mt-auto pt-5">
+                                    <div
+                                        class="flex items-center justify-between gap-2 text-[11px] font-medium text-gray-600">
+                                        <span>Daya tahan (perkiraan)</span>
+                                        <span>{{ $group['duration'] }}</span>
+                                    </div>
+                                    <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/10">
+                                        <div class="note-bar h-full rounded-full bg-accent-dark"
+                                            style="--w: {{ $group['bar'] }}%"></div>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
                     @endforeach
                 </div>
             </section>
