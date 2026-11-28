@@ -30,8 +30,12 @@
         get selected() { return this.variants.find(v => v.id === this.selectedId) },
         get max() { return Math.min(this.selected.stock, {{ \App\Support\Cart::MAX_QTY }}) },
         rupiah(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(n) },
-        pick(id) { this.selectedId = id;
-            this.qty = 1 },
+        pick(id) {
+            const v = this.variants.find(v => v.id === id);
+            if (!v || v.stock < 1) return;
+            this.selectedId = id;
+            this.qty = 1;
+        },
         inc() { if (this.qty < this.max) this.qty++ },
         dec() { if (this.qty > 1) this.qty-- },
     }">
@@ -86,18 +90,34 @@
                     <div class="mt-2 flex flex-wrap gap-2">
                         @foreach ($variants as $variant)
                             <button type="button" @click="pick({{ $variant->id }})" @disabled($variant->stock < 1)
+                                @if ($variant->stock < 1) title="Stok ukuran {{ $variant->label }} habis" @endif
                                 :class="selectedId === {{ $variant->id }} ? 'border-accent bg-accent/15 font-semibold' :
                                     'border-gray-300 hover:border-accent'"
-                                class="rounded-full border px-5 py-2 text-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through">
+                                class="inline-flex items-center gap-1.5 rounded-full border px-5 py-2 text-sm transition active:scale-95 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:border-gray-200">
                                 {{ $variant->label }}
+                                @if ($variant->stock < 1)
+                                    <span class="text-[10px] font-bold uppercase tracking-wide">Habis</span>
+                                @endif
                             </button>
                         @endforeach
                     </div>
 
-                    <p class="mt-3 text-sm font-medium"
-                        :class="selected.stock === 0 ? 'text-red-600' : (selected.stock <= 5 ? 'text-earth' : 'text-brand-dark')"
-                        x-text="selected.stock === 0 ? 'Stok habis' : (selected.stock <= 5 ? 'Sisa ' + selected.stock + ' botol' : 'Stok tersedia')">
-                    </p>
+                    {{-- Stok sesuai ukuran yang dipilih --}}
+                    <div class="mt-3 text-sm font-medium"
+                        :class="selected.stock === 0 ? 'text-red-600' : (selected.stock <= 5 ? 'text-accent-dark' :
+                            'text-brand-dark')">
+                        <p class="flex items-center gap-2">
+                            <span class="h-2 w-2 shrink-0 rounded-full bg-current"></span>
+                            <span
+                                x-text="selected.stock === 0
+                                ? 'Stok ukuran ' + selected.size + ' ml habis'
+                                : (selected.stock <= 5
+                                    ? 'Sisa ' + selected.stock + ' botol ukuran ' + selected.size + ' ml, segera habis'
+                                    : 'Stok ukuran ' + selected.size + ' ml: ' + selected.stock + ' botol')"></span>
+                        </p>
+                        <p x-show="selected.stock > max" x-cloak class="mt-1 pl-4 text-xs font-normal text-muted"
+                            x-text="'Maksimal ' + max + ' botol per pembelian'"></p>
+                    </div>
                 </div>
 
                 {{-- Bar aksi: menempel di bawah layar pada HP dan tablet --}}
