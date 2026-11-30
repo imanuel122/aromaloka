@@ -4,6 +4,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,3 +23,8 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('thro
 Route::post('/checkout/ongkir', [CheckoutController::class, 'shipping'])->middleware('throttle:60,1')->name('checkout.shipping');
 
 Route::get('/pesanan/berhasil/{order:tracking_token}', [OrderController::class, 'success'])->name('orders.success');
+Route::post('/pesanan/{order:tracking_token}/bayar', [PaymentController::class, 'token'])->middleware('throttle:10,1')->name('orders.pay');
+Route::post('/pesanan/{order:tracking_token}/sinkron', [PaymentController::class, 'sync'])->middleware('throttle:20,1')->name('orders.sync');
+
+// Webhook dari Midtrans (dikecualikan dari CSRF di bootstrap/app.php)
+Route::post('/midtrans/notifikasi', [PaymentController::class, 'webhook'])->name('midtrans.notification');

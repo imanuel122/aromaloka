@@ -8,6 +8,8 @@
 
         $pending = $order->status === Order::STATUS_PENDING;
         $closed = in_array($order->status, [Order::STATUS_EXPIRED, Order::STATUS_CANCELLED], true);
+        $payable = $pending && (!$order->expires_at || $order->expires_at->isFuture());
+        $methodChosen = $payment && filled($payment->payment_type);
         $deadline = $order->expires_at
             ? $order->expires_at->locale('id')->translatedFormat('d F Y, H:i') . ' WIB'
             : null;
@@ -50,6 +52,12 @@
 
         $row = 'flex items-start justify-between gap-4 text-sm';
     @endphp
+
+    @if ($payable)
+        @push('head')
+            <script src="{{ $snapJsUrl }}" data-client-key="{{ $clientKey }}"></script>
+        @endpush
+    @endif
 
     <div class="container-page py-8 sm:py-10 lg:py-12">
         <div class="mx-auto max-w-md">
@@ -98,6 +106,13 @@
                         </dd>
                     </div>
 
+                    @if ($methodChosen)
+                        <div class="{{ $row }}">
+                            <dt class="shrink-0 text-muted">Metode Pembayaran</dt>
+                            <dd class="text-right font-medium">{{ $payment->method_label }}</dd>
+                        </div>
+                    @endif
+
                     <div class="{{ $row }}">
                         <dt class="shrink-0 text-muted">Kurir</dt>
                         <dd class="text-right font-medium">{{ $order->courier ? $order->courier . ' Reguler' : '-' }}</dd>
@@ -142,7 +157,37 @@
                         {{ number_format($order->grand_total, 0, ',', '.') }}</span>
                 </div>
 
-                {{-- Tombol "Bayar Sekarang" (Midtrans) untuk status menunggu pembayaran ditambahkan di Hari 4 --}}
+                {{-- Pembayaran --}}
+                @if ($payable)
+                    <div x-data="payment({
+                        tokenUrl: @js(route('orders.pay', $order->tracking_token)),
+                        syncUrl: @js(route('orders.sync', $order->tracking_token)),
+                        pageUrl: @js(route('orders.success', $order->tracking_token)),
+                        csrf: @js(csrf_token()),
+                        autoPay: @js($autoPay),
+                    })" class="mt-5">
+                        <button type="button" @click="pay()" :disabled="paying"
+                            class="w-full rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-ink transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none">
+                            <span
+                                x-text="paying ? 'Membuka pembayaran…' : '{{ $methodChosen ? 'Lanjutkan Pembayaran' : 'Bayar Sekarang' }}'"></span>
+                        </button>
+
+                        <p x-show="message" x-cloak x-text="message" class="mt-2 text-center text-sm text-red-600"
+                            role="alert"></p>
+
+                        <p class="mt-3 text-center text-xs text-muted">
+                            Sudah membayar?
+                            <button type="button" @click="checkStatus()" :disabled="checking"
+                                class="font-semibold text-brand-dark underline-offset-2 hover:underline disabled:opacity-50">
+                                <span x-text="checking ? 'Memeriksa…' : 'Cek status pembayaran'"></span>
+                            </button>
+                        </p>
+                    </div>
+                @elseif ($pending)
+                    <p class="mt-5 rounded-lg bg-gray-100 px-4 py-3 text-center text-sm text-gray-700">
+                        Batas waktu pembayaran sudah lewat. Pesanan ini akan segera dibatalkan.
+                    </p>
+                @endif
 
                 <div class="mt-5 grid grid-cols-2 gap-3">
                     <x-button variant="brand" :href="url('/lacak/' . $order->tracking_token)" class="w-full">Lacak Pesanan</x-button>
@@ -154,3 +199,99 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    @if ($payable)
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('payment', (cfg) => ({
+                    paying: false,
+                    checking: false,
+                    message: '',
+
+                    init() {
+                        if (cfg.autoPay) {
+                            // Hapus ?bayar=1 dari alamat supaya popup tidak terbuka lagi saat halaman dimuat ulang
+                            history.replaceState(null, '', cfg.pageUrl);
+                            this.$nextTick(() => this.pay());
+                        }
+                    },
+
+                    headers() {
+                        return {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': cfg.csrf,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        };
+                    },
+
+                    async pay() {
+                        if (this.paying) return;
+
+                        this.paying = true;
+                        this.message = '';
+
+                        try {
+                            if (!window.snap) {
+                                throw new Error(
+                                    'Halaman pembayaran Midtrans belum termuat. Periksa koneksi internet lalu muat ulang halaman.'
+                                    );
+                            }
+
+                            const res = await fetch(cfg.tokenUrl, {
+                                method: 'POST',
+                                headers: this.headers()
+                            });
+                            const data = await res.json().catch(() => ({}));
+
+                            if (!res.ok) {
+                                throw new Error(data.message ||
+                                    'Pembayaran belum bisa dimulai. Coba lagi.');
+                            }
+
+                            window.snap.pay(data.token, {
+                                onSuccess: () => this.finish(),
+                                onPending: () => this.finish(),
+                                onError: () => {
+                                    this.message = 'Pembayaran gagal. Silakan coba lagi.';
+                                    this.paying = false;
+                                },
+                                onClose: () => {
+                                    this.paying = false;
+                                },
+                            });
+                        } catch (e) {
+                            this.message = e.message;
+                            this.paying = false;
+                        }
+                    },
+
+                    async refreshStatus() {
+                        try {
+                            await fetch(cfg.syncUrl, {
+                                method: 'POST',
+                                headers: this.headers()
+                            });
+                        } catch (e) {
+                            // Diabaikan: halaman tetap dimuat ulang dan webhook akan memperbarui status
+                        }
+                    },
+
+                    async finish() {
+                        await this.refreshStatus();
+                        window.location.href = cfg.pageUrl;
+                    },
+
+                    async checkStatus() {
+                        if (this.checking) return;
+
+                        this.checking = true;
+                        await this.refreshStatus();
+                        window.location.reload();
+                    },
+                }));
+            });
+        </script>
+    @endif
+@endpush

@@ -144,6 +144,6 @@ class CheckoutController extends Controller
 
         $this->cart->clear();
 
-        return redirect()->route('orders.success', $order->tracking_token);
+        return redirect()->route('orders.success', ['order' => $order->tracking_token, 'bayar' => 1]);
     }
 }
