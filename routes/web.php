@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -25,6 +26,10 @@ Route::post('/checkout/ongkir', [CheckoutController::class, 'shipping'])->middle
 Route::get('/pesanan/berhasil/{order:tracking_token}', [OrderController::class, 'success'])->name('orders.success');
 Route::post('/pesanan/{order:tracking_token}/bayar', [PaymentController::class, 'token'])->middleware('throttle:10,1')->name('orders.pay');
 Route::post('/pesanan/{order:tracking_token}/sinkron', [PaymentController::class, 'sync'])->middleware('throttle:20,1')->name('orders.sync');
+
+Route::get('/lacak', [TrackingController::class, 'index'])->name('tracking.index');
+Route::post('/lacak', [TrackingController::class, 'lookup'])->middleware('throttle:10,1')->name('tracking.lookup');
+Route::get('/lacak/{order:tracking_token}', [TrackingController::class, 'show'])->name('tracking.show');
 
 // Webhook dari Midtrans (dikecualikan dari CSRF di bootstrap/app.php)
 Route::post('/midtrans/notifikasi', [PaymentController::class, 'webhook'])->name('midtrans.notification');
