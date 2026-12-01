@@ -17,6 +17,13 @@
         $logTime = fn(string $text) => $logs->where('status_text', $text)->sortBy('id')->first()?->created_at;
         $updates = $logs->where('status_text', ShippingLog::TEXT_UPDATE);
 
+        // Data kurir untuk nama, tautan pelacakan, dan petunjuk
+        $courierInfo = $order->courier ? config('store.couriers.' . $order->courier) : null;
+        $courierName = $courierInfo['name'] ?? $order->courier;
+        $trackUrl = $courierInfo['url'] ?? null;
+        $phone4 = substr(preg_replace('/\D+/', '', (string) $order->customer_phone), -4);
+        $courierHint = !empty($courierInfo['hint']) ? str_replace('{phone4}', $phone4, $courierInfo['hint']) : null;
+
         // Indeks tahap terakhir yang sudah selesai
         $last = match ($order->status) {
             Order::STATUS_PAID, Order::STATUS_PROCESSING => 1,
@@ -62,13 +69,27 @@
                 @include('tracking._form', ['prefill' => $order->order_number])
             </div>
 
+            {{-- Pesanan belum dibayar: bayar langsung dari halaman ini --}}
             @if ($payable)
-                <div class="animate-fade-up mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/15 p-4"
+                <div class="animate-fade-up mt-5 rounded-xl border border-accent/40 bg-accent/15 p-4"
                     style="animation-delay: 200ms">
-                    <p class="text-sm">
+                    <p class="text-sm font-medium">
                         Pesanan ini menunggu pembayaran{!! $order->expires_at ? ' sampai <strong>' . e($fmt($order->expires_at)) . '</strong>' : '' !!}.
                     </p>
-                    <x-button :href="route('orders.success', ['order' => $order->tracking_token, 'bayar' => 1])">Lanjutkan Pembayaran</x-button>
+
+                    @include('partials.pay', [
+                        'order' => $order,
+                        'payment' => $payment,
+                        'pageUrl' => route('tracking.show', $order->tracking_token),
+                        'autoPay' => $autoPay,
+                        'snapJsUrl' => $snapJsUrl,
+                        'clientKey' => $clientKey,
+                    ])
+                </div>
+            @elseif ($pending)
+                <div class="animate-fade-up mt-5 rounded-xl bg-gray-100 p-4 text-sm text-gray-700"
+                    style="animation-delay: 200ms">
+                    Batas waktu pembayaran pesanan ini sudah lewat dan pesanan akan segera dibatalkan.
                 </div>
             @endif
 
@@ -145,9 +166,45 @@
                                             <p class="text-xs text-gray-500">Menunggu</p>
                                         @endif
 
+                                        {{-- Kurir dan nomor resi, di bawah tahap Dalam Pengiriman --}}
+                                        @if ($i === 3 && ($done || $current) && $order->tracking_number)
+                                            <div x-data="{ copied: false }"
+                                                class="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                                <div class="flex items-center justify-between gap-3">
+                                                    <div class="min-w-0">
+                                                        <p class="text-xs text-muted">{{ $courierName }} Reguler · Nomor
+                                                            resi</p>
+                                                        <p class="break-all text-sm font-bold">
+                                                            {{ $order->tracking_number }}</p>
+                                                    </div>
+                                                    <button type="button"
+                                                        @click="navigator.clipboard.writeText(@js($order->tracking_number)).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                        class="shrink-0 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium transition hover:border-brand-dark active:scale-95">
+                                                        <span x-text="copied ? 'Tersalin ✓' : 'Salin'"></span>
+                                                    </button>
+                                                </div>
+
+                                                @if ($trackUrl)
+                                                    <a href="{{ $trackUrl }}" target="_blank" rel="noopener noreferrer"
+                                                        class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-dark hover:underline">
+                                                        Cek di situs {{ $courierName }}
+                                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24"
+                                                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                                                            stroke-linejoin="round">
+                                                            <path d="M7 17 17 7M8 7h9v9" />
+                                                        </svg>
+                                                    </a>
+                                                @endif
+
+                                                @if ($courierHint)
+                                                    <p class="mt-1 text-xs text-muted">{{ $courierHint }}</p>
+                                                @endif
+                                            </div>
+                                        @endif
+
                                         {{-- Update dari penjual, di bawah tahap Dalam Pengiriman --}}
                                         @if ($i === 3 && ($done || $current) && $updates->isNotEmpty())
-                                            <ul class="mt-2 space-y-1.5 border-l-2 border-accent/50 pl-3">
+                                            <ul class="mt-3 space-y-1.5 border-l-2 border-accent/50 pl-3">
                                                 @foreach ($updates as $update)
                                                     <li class="text-xs">
                                                         <span class="text-muted">{{ $fmt($update->created_at) }} ·</span>
@@ -172,18 +229,18 @@
                         <dl class="mt-3 space-y-2.5 text-sm">
                             <div class="flex items-start justify-between gap-4">
                                 <dt class="shrink-0 text-muted">Kurir</dt>
-                                <dd class="text-right font-medium">
-                                    {{ $order->courier ? $order->courier . ' Reguler' : '-' }}</dd>
+                                <dd class="text-right font-medium">{{ $order->courier ? $courierName . ' Reguler' : '-' }}
+                                </dd>
                             </div>
 
                             <div class="flex items-start justify-between gap-4">
                                 <dt class="shrink-0 text-muted">No. Resi</dt>
                                 <dd class="flex items-center gap-2 text-right font-medium">
                                     @if ($order->tracking_number)
-                                        <span>{{ $order->tracking_number }}</span>
+                                        <span class="break-all">{{ $order->tracking_number }}</span>
                                         <button type="button"
                                             @click="navigator.clipboard.writeText(@js($order->tracking_number)).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
-                                            class="rounded-md border border-gray-300 px-2 py-0.5 text-xs font-medium transition hover:border-brand-dark active:scale-95">
+                                            class="shrink-0 rounded-md border border-gray-300 px-2 py-0.5 text-xs font-medium transition hover:border-brand-dark active:scale-95">
                                             <span x-text="copied ? 'Tersalin ✓' : 'Salin'"></span>
                                         </button>
                                     @else
@@ -200,6 +257,17 @@
                                 </dd>
                             </div>
                         </dl>
+
+                        @if ($order->tracking_number && $trackUrl)
+                            <a href="{{ $trackUrl }}" target="_blank" rel="noopener noreferrer"
+                                class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-dark hover:underline">
+                                Cek resi di situs {{ $courierName }}
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M7 17 17 7M8 7h9v9" />
+                                </svg>
+                            </a>
+                        @endif
                     </div>
 
                     <div class="animate-fade-up {{ $card }}" style="animation-delay: 350ms">
@@ -209,8 +277,7 @@
                             @foreach ($order->items as $item)
                                 <li class="flex items-start justify-between gap-4">
                                     <span class="min-w-0 text-muted">{{ $item->product_name }}
-                                        ({{ str_replace(' ', '', $item->variant_label) }})
-                                        x{{ $item->quantity }}</span>
+                                        ({{ str_replace(' ', '', $item->variant_label) }}) x{{ $item->quantity }}</span>
                                     <span class="shrink-0 font-medium">Rp
                                         {{ number_format($item->subtotal, 0, ',', '.') }}</span>
                                 </li>

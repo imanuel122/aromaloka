@@ -157,9 +157,7 @@
 
                     {{-- Menunggu pembayaran: batalkan --}}
                     @if ($canCancel)
-                        <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="mt-3 space-y-3"
-                            onsubmit="return confirm('Batalkan pesanan ini? Stok akan dikembalikan.')">
-                            @csrf
+                        <div class="mt-3 space-y-3">
                             <p class="text-sm text-muted">Pesanan ini menunggu pembayaran.</p>
 
                             @if ($payment && filled($payment->payment_type))
@@ -170,18 +168,16 @@
                                 </p>
                             @endif
 
-                            <div>
+                            <x-confirm-modal variant="danger" label="Batalkan Pesanan" :action="route('admin.orders.cancel', $order)"
+                                title="Batalkan pesanan ini?"
+                                message="Stok produk akan dikembalikan dan pesanan tidak bisa diaktifkan lagi."
+                                confirm="Ya, batalkan pesanan" cancel="Kembali">
                                 <label for="reason" class="text-sm font-semibold">Alasan <span
                                         class="font-normal text-muted">(opsional)</span></label>
-                                <input id="reason" type="text" name="reason" maxlength="200"
+                                <input id="reason" type="text" name="reason" maxlength="200" autocomplete="off"
                                     class="{{ $field }} border-gray-300">
-                            </div>
-
-                            <button type="submit"
-                                class="w-full rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 active:scale-95">
-                                Batalkan Pesanan
-                            </button>
-                        </form>
+                            </x-confirm-modal>
+                        </div>
                     @endif
 
                     {{-- Dibayar: mulai proses --}}
@@ -258,13 +254,12 @@
 
                     {{-- Selesai --}}
                     @if ($canComplete)
-                        <form method="POST" action="{{ route('admin.orders.complete', $order) }}"
-                            class="mt-5 border-t border-gray-100 pt-5"
-                            onsubmit="return confirm('Tandai pesanan ini sudah diterima pembeli?')">
-                            @csrf
-                            <button type="submit" class="{{ $primary }}">Tandai Selesai</button>
+                        <div class="mt-5 border-t border-gray-100 pt-5">
+                            <x-confirm-modal label="Tandai Selesai" :action="route('admin.orders.complete', $order)" title="Tandai pesanan selesai?"
+                                message="Pastikan paket sudah diterima pembeli. Status pesanan akan berubah menjadi Selesai."
+                                confirm="Ya, tandai selesai" cancel="Belum" />
                             <p class="mt-1.5 text-xs text-muted">Gunakan setelah paket diterima pembeli.</p>
-                        </form>
+                        </div>
                     @endif
                 </div>
 

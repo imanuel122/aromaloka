@@ -42,7 +42,7 @@ class TrackingController extends Controller
         return redirect()->route('tracking.show', $order->tracking_token);
     }
 
-    public function show(Order $order, MidtransService $midtrans)
+    public function show(Request $request, Order $order, MidtransService $midtrans)
     {
         // Cadangan webhook: untuk pesanan yang sudah pernah dicoba dibayar, cek status terbaru ke Midtrans
         if ($order->status === Order::STATUS_PENDING && $order->payments()->exists()) {
@@ -60,7 +60,12 @@ class TrackingController extends Controller
             'logs' => fn($q) => $q->latest('id'),
         ]);
 
-        return view('tracking.show', compact('order'));
+        return view('tracking.show', [
+            'order' => $order,
+            'snapJsUrl' => $midtrans->snapJsUrl(),
+            'clientKey' => $midtrans->clientKey(),
+            'autoPay' => $request->boolean('bayar') && $order->status === Order::STATUS_PENDING,
+        ]);
     }
 
     private function contactMatches(Order $order, string $contact): bool
