@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
@@ -33,3 +35,20 @@ Route::get('/lacak/{order:tracking_token}', [TrackingController::class, 'show'])
 
 // Webhook dari Midtrans (dikecualikan dari CSRF di bootstrap/app.php)
 Route::post('/midtrans/notifikasi', [PaymentController::class, 'webhook'])->name('midtrans.notification');
+
+// Admin. Rute bernama "login" dipakai otomatis oleh middleware auth untuk mengalihkan tamu.
+Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])->name('login');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:6,1')->name('admin.login.submit');
+
+Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
+    Route::get('/', fn() => redirect()->route('admin.orders.index'))->name('home');
+    Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
+
+    Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('orders.index');
+    Route::get('/pesanan/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+    Route::post('/pesanan/{order}/proses', [AdminOrderController::class, 'process'])->name('orders.process');
+    Route::post('/pesanan/{order}/resi', [AdminOrderController::class, 'ship'])->name('orders.ship');
+    Route::post('/pesanan/{order}/selesai', [AdminOrderController::class, 'complete'])->name('orders.complete');
+    Route::post('/pesanan/{order}/catatan', [AdminOrderController::class, 'note'])->name('orders.note');
+    Route::post('/pesanan/{order}/batal', [AdminOrderController::class, 'cancel'])->name('orders.cancel');
+});
