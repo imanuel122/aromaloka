@@ -24,9 +24,11 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class);
     }
 
+    /** Produk yang tampil di toko: aktif dan punya minimal satu varian aktif. */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('is_active', true);
+        return $query->where('is_active', true)
+            ->whereHas('variants', fn($q) => $q->where('is_active', true));
     }
 
     public function getStartingPriceAttribute(): ?int
@@ -37,5 +39,10 @@ class Product extends Model
     public function getAromaLabelAttribute(): string
     {
         return self::AROMAS[$this->aroma_family] ?? ucfirst((string) $this->aroma_family);
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? asset('images/' . $this->image) : null;
     }
 }

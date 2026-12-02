@@ -78,11 +78,7 @@ class OrderService
     public function cancel(Order $order, ?string $reason = null): Order
     {
         return $this->transition($order, [Order::STATUS_PENDING], function (Order $o) use ($reason) {
-            $o->loadMissing('items');
-
-            foreach ($o->items as $item) {
-                ProductVariant::whereKey($item->product_variant_id)->increment('stock', $item->quantity);
-            }
+            $this->restoreStock($o);
 
             $o->update(['status' => Order::STATUS_CANCELLED]);
 
@@ -91,6 +87,30 @@ class OrderService
                 'note' => $reason ?: 'Pesanan dibatalkan oleh admin. Stok dikembalikan.',
             ]);
         });
+    }
+
+    /** Pesanan melewati batas waktu pembayaran: kedaluwarsa dan stok dikembalikan. */
+    public function expire(Order $order): Order
+    {
+        return $this->transition($order, [Order::STATUS_PENDING], function (Order $o) {
+            $this->restoreStock($o);
+
+            $o->update(['status' => Order::STATUS_EXPIRED]);
+
+            $o->logs()->create([
+                'status_text' => ShippingLog::TEXT_EXPIRED,
+                'note' => 'Batas waktu pembayaran habis. Stok dikembalikan.',
+            ]);
+        });
+    }
+
+    private function restoreStock(Order $order): void
+    {
+        $order->loadMissing('items');
+
+        foreach ($order->items as $item) {
+            ProductVariant::whereKey($item->product_variant_id)->increment('stock', $item->quantity);
+        }
     }
 
     /**

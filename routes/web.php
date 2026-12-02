@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\ProductVariantController as AdminVariantController;
+use App\Http\Controllers\Admin\ShippingRateController as AdminShippingRateController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
@@ -44,6 +47,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/', fn() => redirect()->route('admin.orders.index'))->name('home');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
+    // Pesanan
     Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::get('/pesanan/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::post('/pesanan/{order}/proses', [AdminOrderController::class, 'process'])->name('orders.process');
@@ -51,4 +55,20 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::post('/pesanan/{order}/selesai', [AdminOrderController::class, 'complete'])->name('orders.complete');
     Route::post('/pesanan/{order}/catatan', [AdminOrderController::class, 'note'])->name('orders.note');
     Route::post('/pesanan/{order}/batal', [AdminOrderController::class, 'cancel'])->name('orders.cancel');
+
+    // Produk dan varian
+    Route::get('/produk', [AdminProductController::class, 'index'])->name('products.index');
+    Route::get('/produk/tambah', [AdminProductController::class, 'create'])->name('products.create');
+    Route::post('/produk', [AdminProductController::class, 'store'])->name('products.store');
+    Route::get('/produk/{product}/ubah', [AdminProductController::class, 'edit'])->name('products.edit');
+    Route::put('/produk/{product}', [AdminProductController::class, 'update'])->name('products.update');
+    Route::post('/produk/{product}/hapus', [AdminProductController::class, 'destroy'])->name('products.destroy');
+
+    Route::post('/produk/{product}/varian', [AdminVariantController::class, 'store'])->name('variants.store');
+    Route::put('/produk/{product}/varian/{variant}', [AdminVariantController::class, 'update'])->name('variants.update');
+    Route::post('/produk/{product}/varian/{variant}/hapus', [AdminVariantController::class, 'destroy'])->name('variants.destroy');
+
+    // Tarif pengiriman
+    Route::get('/tarif-pengiriman', [AdminShippingRateController::class, 'index'])->name('shipping.index');
+    Route::put('/tarif-pengiriman', [AdminShippingRateController::class, 'update'])->name('shipping.update');
 });

@@ -16,6 +16,7 @@ class ShippingLog extends Model
     public const TEXT_UPDATE = 'Update pengiriman';
     public const TEXT_DELIVERED = 'Pesanan diterima';
     public const TEXT_CANCELLED = 'Pesanan dibatalkan';
+    public const TEXT_EXPIRED = 'Pesanan kedaluwarsa';
 
     protected $guarded = [];
 

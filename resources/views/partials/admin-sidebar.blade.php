@@ -8,14 +8,14 @@
         ],
         [
             'label' => 'Produk',
-            'href' => null,
-            'active' => false,
+            'href' => route('admin.products.index'),
+            'active' => request()->routeIs('admin.products.*') || request()->routeIs('admin.variants.*'),
             'icon' => '<path d="M9 3h6v3H9zM8 6h8l1 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9z"/>',
         ],
         [
             'label' => 'Tarif Pengiriman',
-            'href' => null,
-            'active' => false,
+            'href' => route('admin.shipping.index'),
+            'active' => request()->routeIs('admin.shipping.*'),
             'icon' =>
                 '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
         ],
