@@ -1,58 +1,69 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AromaLoka
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Website e-commerce parfum lokal (B2C) dengan ukuran 30 ml, 50 ml, dan 100 ml. Dibuat sebagai praktik mata kuliah E-Commerce.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Pelanggan (tanpa akun)**
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Katalog dengan filter aroma, ukuran, rentang harga, dan urutan, serta halaman detail produk (stok per ukuran, deskripsi aroma)
+- Keranjang yang diperbarui langsung tanpa memuat ulang halaman
+- Checkout dengan ongkir otomatis per provinsi dan pilihan kurir (JNT, JNE, SiCepat)
+- Pembayaran lewat Midtrans Snap (transfer bank, e-wallet, QRIS) dengan webhook
+- Lacak pesanan dengan nomor pesanan dan email atau nomor HP, termasuk resi dan tautan situs kurir
+- Email konfirmasi pesanan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Admin**
 
-## Learning Laravel
+- Dashboard (pendapatan, stok menipis, produk terlaris, pesanan terbaru)
+- Kelola pesanan: proses, input resi, catatan pengiriman, tandai selesai, batalkan
+- Kelola produk dan varian (harga, stok, berat, gambar) serta tarif pengiriman
+- Pesanan yang tidak dibayar kedaluwarsa otomatis dan stoknya dikembalikan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Teknologi
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Laravel, MySQL, Blade, Tailwind CSS (CDN), Alpine.js, Midtrans Snap (sandbox).
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalasi
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buat database `aromaloka`, atur koneksinya di `.env`, lalu:
 
-## Contributing
+```bash
+php artisan migrate --seed
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Isi kunci Midtrans sandbox di `.env` (Server Key, Client Key, dan Signature Secret Key dari Settings, Access Keys).
 
-## Code of Conduct
+## Menjalankan
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan serve
+php artisan schedule:work   # menjalankan pesanan kedaluwarsa otomatis
+```
 
-## Security Vulnerabilities
+Akun admin awal: `admin@aromaloka.test` / `password`. Ganti dengan `php artisan admin:password admin@aromaloka.test`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Data demo (opsional): `php artisan db:seed --class=DemoDataSeeder`. Hapus dengan `DELETE FROM orders WHERE notes = '[demo]';`.
 
-## License
+## Webhook Midtrans
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Isi **Payment Notification URL** di dashboard Midtrans dengan `https://alamat-publik/midtrans/notifikasi`. Untuk lokal, gunakan tunnel seperti ngrok. Tanpa webhook, status tetap bisa diperbarui lewat tombol "Cek status pembayaran".
+
+Untuk menguji webhook tanpa tunnel: `php artisan midtrans:simulate NOMOR_PESANAN settlement`.
+
+## Alur status pesanan
+
+`pending` → `paid` → `processing` → `shipped` → `completed`, ditambah `expired` dan `cancelled`.
+
+## Batasan
+
+- Memakai Midtrans sandbox (tidak ada uang sungguhan)
+- Tarif ongkir flat per provinsi, bukan tarif real-time kurir
+- Estimasi tiba berupa perkiraan
+- Satu tingkat akses admin

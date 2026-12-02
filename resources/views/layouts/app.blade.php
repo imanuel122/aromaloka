@@ -158,6 +158,8 @@
     @include('partials.footer')
     @include('partials.flash')
 
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const items = document.querySelectorAll('.reveal');

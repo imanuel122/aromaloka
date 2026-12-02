@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
+use App\Mail\OrderConfirmationMail;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class CheckoutController extends Controller
 {
@@ -143,6 +146,14 @@ class CheckoutController extends Controller
         }
 
         $this->cart->clear();
+
+        // Email konfirmasi berisi nomor pesanan dan tautan lacak/bayar.
+        // Kegagalan mengirim email tidak boleh menggagalkan pesanan.
+        try {
+            Mail::to($order->customer_email)->send(new OrderConfirmationMail($order->load('items')));
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return redirect()->route('orders.success', ['order' => $order->tracking_token, 'bayar' => 1]);
     }

@@ -1,6 +1,12 @@
 @php
     $items = [
         [
+            'label' => 'Dashboard',
+            'href' => route('admin.dashboard'),
+            'active' => request()->routeIs('admin.dashboard'),
+            'icon' => '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+        ],
+        [
             'label' => 'Pesanan',
             'href' => route('admin.orders.index'),
             'active' => request()->routeIs('admin.orders.*'),
@@ -19,17 +25,11 @@
             'icon' =>
                 '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
         ],
-        [
-            'label' => 'Dashboard',
-            'href' => null,
-            'active' => false,
-            'icon' => '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
-        ],
     ];
 @endphp
 
 <div class="flex h-14 shrink-0 items-center border-b border-gray-200 px-5">
-    <a href="{{ route('admin.orders.index') }}" class="text-lg font-bold">
+    <a href="{{ route('admin.dashboard') }}" class="text-lg font-bold">
         <span class="text-brand-dark">Aroma</span><span class="text-accent">Loka</span>
         <span class="ml-1 text-xs font-semibold uppercase tracking-wider text-muted">Admin</span>
     </a>
@@ -37,22 +37,12 @@
 
 <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm font-medium">
     @foreach ($items as $item)
-        @if ($item['href'])
-            <a href="{{ $item['href'] }}"
-                class="flex items-center gap-3 rounded-lg px-3 py-2.5 transition {{ $item['active'] ? 'bg-brand/10 font-semibold text-brand-dark' : 'text-ink hover:bg-gray-100' }}">
-                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"
-                    stroke-linecap="round" stroke-linejoin="round">{!! $item['icon'] !!}</svg>
-                {{ $item['label'] }}
-            </a>
-        @else
-            <span class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-gray-400"
-                title="Tersedia di tahap berikutnya">
-                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $item['icon'] !!}</svg>
-                {{ $item['label'] }}
-                <span class="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold">Segera</span>
-            </span>
-        @endif
+        <a href="{{ $item['href'] }}"
+            class="flex items-center gap-3 rounded-lg px-3 py-2.5 transition {{ $item['active'] ? 'bg-brand/10 font-semibold text-brand-dark' : 'text-ink hover:bg-gray-100' }}">
+            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">{!! $item['icon'] !!}</svg>
+            {{ $item['label'] }}
+        </a>
     @endforeach
 </nav>
 
