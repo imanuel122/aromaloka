@@ -36,10 +36,12 @@
             {{-- Placeholder foto hero. Ganti dengan tag img yang memakai file public/images/hero.jpg --}}
             <div class="animate-fade-up" style="animation-delay: 200ms">
                 <div class="flex aspect-16/10 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
-                    <svg class="animate-float h-20 w-20 text-white/60 sm:h-24 sm:w-24" fill="none" viewBox="0 0 24 24"
+                    <img src="{{ asset('images/hero.jpg') }}" alt="Hero Image"
+                        class="h-full w-full object-cover rounded-2xl" />
+                    {{-- <svg class="animate-float h-20 w-20 text-white/60 sm:h-24 sm:w-24" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 3h6v3H9zM8 6h8l1 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9z" />
-                    </svg>
+                    </svg> --}}
                 </div>
             </div>
         </div>
@@ -53,7 +55,10 @@
                 <a href="{{ url('/produk?aroma=' . $slug) }}" class="reveal group flex flex-col items-center gap-2"
                     style="transition-delay: {{ $loop->index * 90 }}ms">
                     <span
-                        class="h-14 w-14 rounded-full {{ $color }} ring-2 ring-transparent transition duration-300 group-hover:scale-110 group-hover:ring-brand-dark group-active:scale-95 sm:h-20 sm:w-20 lg:h-24 lg:w-24"></span>
+                        class="h-14 w-14 overflow-hidden rounded-full {{ $color }} ring-2 ring-transparent transition duration-300 group-hover:scale-110 group-hover:ring-brand-dark group-active:scale-95 sm:h-20 sm:w-20 lg:h-24 lg:w-24">
+                        <img src="{{ asset('images/categories/' . $slug . '.jpg') }}" alt="Aroma {{ $label }}"
+                            loading="lazy" class="h-full w-full object-cover" />
+                    </span>
                     <span class="text-center text-xs font-medium sm:text-sm">{{ $label }}</span>
                 </a>
             @endforeach
